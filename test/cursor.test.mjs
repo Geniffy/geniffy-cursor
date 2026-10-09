@@ -61,8 +61,9 @@ async function until(check, ms = 8000) {
   return check();
 }
 
-const turn = async (env, prompt, answer, id = "c1") => {
+const turn = async (env, prompt, answer, id = "c1", tools = []) => {
   const sent = await run("prompt.mjs", { env, input: hook({ conversation_id: id, prompt }) });
+  for (const t of tools) await run("tool-ran.mjs", { env, input: hook({ conversation_id: id, ...t }) });
   if (answer !== undefined) await run("reply.mjs", { env, input: hook({ conversation_id: id, text: "Let me look." }) });
   if (answer !== undefined) await run("reply.mjs", { env, input: hook({ conversation_id: id, text: answer }) });
   await run("stop.mjs", { env, input: hook({ conversation_id: id, status: "completed", loop_count: 0 }) });
@@ -117,14 +118,25 @@ test("signing in, recalling, saving each turn, pausing and signing out", async (
 
     // A turn: the prompt, the agent's messages (only the last is kept), then the turn ends and saves.
     await turn(env, "We always deploy on Tuesdays. Use key " + "sk-" + "ant-abcdefghijklmnop1234" + " and password: hunter2hunter2",
-      "Noted, Tuesday deploys.\n```js\nconsole.log('deploy')\n```\nDone.");
+      "Noted, Tuesday deploys.\n```js\nconsole.log('deploy')\n```\nDone.", "c1", [
+        { hook_event_name: "afterShellExecution", command: "cat deploy.sh", output: "deploy every Tuesday\n" + "ok\n".repeat(2000) },
+        { hook_event_name: "afterMCPExecution", tool_name: "search", mcp_server_name: "geniffy", tool_input: "{}", result_json: "{}" },
+        { hook_event_name: "afterMCPExecution", tool_name: "get_issue", tool_input: "{\"id\":42}", result_json: "{\"title\":\"Deploy day\"}" },
+        { hook_event_name: "afterFileEdit", file_path: "/repo/deploy.sh", edits: [{ old_string: "a", new_string: "b" }] }]);
     assert.ok(await until(() => fake.s.remembered.length === 1), "saved in the background");
     const saved = fake.s.remembered[0];
     assert.equal(saved.title, "Cursor: demo-app");
+    assert.equal(saved.session, "c1", "every turn of a chat goes into one note for the chat");
     assert.match(saved.messages[0].content, /We always deploy on Tuesdays\./);
     assert.match(saved.messages[0].content, /\[secret removed\].*password: \[secret removed\]/);
     assert.doesNotMatch(JSON.stringify(saved), /sk-ant-|hunter2|Let me look/);
-    assert.equal(saved.messages[1].content, "Noted, Tuesday deploys.\n[code left out]\nDone.");
+    assert.deepEqual(saved.messages.map((m) => [m.role, m.name || ""]), [["user", ""], ["tool_call", "Shell"], ["tool", "Shell"],
+      ["tool_call", "get_issue"], ["tool", "get_issue"], ["tool_call", "Edit"], ["assistant", ""]],
+      "the turn goes whole, Geniffy's own memory tools left out");
+    assert.ok(saved.messages[2].content.startsWith("deploy every Tuesday") && /characters cut/.test(saved.messages[2].content));
+    assert.equal(saved.project, "demo-app", "under the project it was in");
+    assert.equal(saved.messages.at(-1).content, "Noted, Tuesday deploys.\n```js\nconsole.log('deploy')\n```\nDone.",
+      "short code stays; only long code is cut");
     assert.ok(await until(() => fs.readdirSync(path.join(home, "turns")).length === 0), "a saved turn leaves nothing behind");
 
     // Commands are never saved, and a turn with nothing in it is not either.

@@ -1,4 +1,5 @@
-// sessionStart: each Cursor chat starts knowing what Geniffy remembers about the person and this project.
+// sessionStart: each Cursor chat starts where things stand: Geniffy's briefing for this project (or, from an
+// older Geniffy, what it remembers about the person and the project).
 import { hookInput, reply, sweepTurns } from "./core/lib.mjs";
 import { recall } from "./core/memory.mjs";
 
