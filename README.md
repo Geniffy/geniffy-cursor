@@ -30,6 +30,9 @@ Then two sign-ins, each one click in the browser, with no key to copy:
 
 The plugin's hooks run with Node.js 18 or later, so `node` needs to be on your `PATH`.
 
+On a server or in CI there is no browser: set `GENIFFY_API_KEY`, with a key from **API keys** in the Geniffy app, and
+automatic memory uses it instead of a sign-in. It reaches your own memory.
+
 ## What it does
 
 | When | What happens |
