@@ -10,7 +10,8 @@ const input = await hookInput();
 const event = String(input.hook_event_name || "");
 const session = input.conversation_id || input.session_id;
 const command = String(input.tool_input?.command ?? "");
-const project = projectName(input.workspace_roots?.[0] || input.cwd || process.env.CURSOR_PROJECT_DIR || process.cwd());
+const projectDir = input.workspace_roots?.[0] || input.cwd || process.env.CURSOR_PROJECT_DIR || process.cwd();
+const project = projectName(projectDir);
 
 // A shell result arrives as the tool's payload in JSON text, such as {"exitCode":1,"stdout":"...","stderr":"..."}.
 function shellResult(raw) {
@@ -29,7 +30,7 @@ function shellResult(raw) {
 }
 
 async function handOut(output) {
-  const hand = await onFailure({ session, project, command, output, call: input.tool_use_id });
+  const hand = await onFailure({ session, project, command, output, call: input.tool_use_id, cwd: projectDir });
   reply(hand ? { additional_context: hand.text } : {});
 }
 
