@@ -11,5 +11,8 @@ Claude, ChatGPT and other apps, each memory with where and when it was said.
 - Every turn is saved to Geniffy after it ends. Use `remember` only when the user asks you to remember
   something, and never save passwords, keys or other secrets.
 - If nothing stored supports an answer, say so instead of guessing.
+- When a shell command fails, Geniffy may hand you a proven fix from an earlier session beside the error, with its
+  steps and how to check it. Check that it fits this error, then follow it; say so when it does not. The `skills`
+  tool lists this project's skills.
 - If the Geniffy tools ask for a sign-in, tell the user to connect Geniffy in Cursor Settings, MCP. For
   automatic memory in every chat, they type `geniffy login` once.

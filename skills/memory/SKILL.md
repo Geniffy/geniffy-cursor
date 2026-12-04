@@ -14,6 +14,9 @@ Claude.ai, ChatGPT and other apps. Each memory comes with where and when it was 
   plans, or decisions made earlier, use `search` (or `ask` for a direct question).
 - When the user refers to earlier work ("like we did last time", "the approach we agreed on"), search for it.
 - Each chat already starts with a short summary of what is known. Search when you need more than that.
+- When a shell command fails, Geniffy may hand you a proven fix from an earlier session beside the error, with its
+  steps and how to check it. Check that it fits this error, then follow it; say so when it does not. The `skills`
+  tool lists this project's skills.
 
 ## How to use what you find
 

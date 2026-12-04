@@ -48,6 +48,20 @@
         "command": "node \"${CURSOR_PLUGIN_ROOT}/scripts/tool-ran.mjs\"",
         "timeout": 5
       }
+    ],
+    "postToolUse": [
+      {
+        "command": "node \"${CURSOR_PLUGIN_ROOT}/scripts/after-shell.mjs\"",
+        "matcher": "Shell",
+        "timeout": 6
+      }
+    ],
+    "postToolUseFailure": [
+      {
+        "command": "node \"${CURSOR_PLUGIN_ROOT}/scripts/after-shell.mjs\"",
+        "matcher": "Shell",
+        "timeout": 6
+      }
     ]
   }
 }
