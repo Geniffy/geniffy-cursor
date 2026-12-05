@@ -1,7 +1,7 @@
 {
   "name": "geniffy",
   "description": "Memory for Cursor: each chat starts with what Geniffy remembers about you and the project, and what you discuss is saved as you go, every fact with the line it came from.",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "author": {
     "name": "Geniffy",
     "email": "ops@geniffy.com"
