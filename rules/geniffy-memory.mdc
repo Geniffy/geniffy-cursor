@@ -7,12 +7,15 @@ Claude, ChatGPT and other apps, each memory with where and when it was said.
 
 - Before answering anything about the user, their preferences, the people they work with, their plans or
   decisions made earlier, search their Geniffy memory. Use `ask` for a direct question.
-- Each chat starts with a short Geniffy note when the user has signed in. Search when you need more.
+- Each chat starts with a Geniffy briefing when the user has signed in: where the project stands, the rules to follow,
+  the skills that apply and what was tried before. When the task changes, call `briefing` again with the new task as
+  `cue`. Search when you need a specific fact it does not hold.
 - Every turn is saved to Geniffy after it ends. Use `remember` only when the user asks you to remember
   something, and never save passwords, keys or other secrets.
 - If nothing stored supports an answer, say so instead of guessing.
 - When a shell command fails, Geniffy may hand you a proven fix from an earlier session beside the error, with its
-  steps and how to check it. Check that it fits this error, then follow it; say so when it does not. The `skills`
-  tool lists this project's skills.
+  steps and how to check it, and what was tried for it before and did not work. Check that the fix fits this error, then
+  follow it; say so when it does not. The `skills` tool lists this project's skills, and `sessions` finds what earlier
+  sessions on the project did.
 - If the Geniffy tools ask for a sign-in, tell the user to connect Geniffy in Cursor Settings, MCP. For
   automatic memory in every chat, they type `geniffy login` once.

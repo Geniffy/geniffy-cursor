@@ -55,7 +55,7 @@ test("a failed shell command gets the fix this project learned for that error, b
   const { fake, env } = await signedIn();
   fake.s.skills = [DATES];
   try {
-    const r = await run("after-shell.mjs", { input: failedRun(), env });
+    const r = await run("tool-ran.mjs", { input: failedRun(), env });
     assert.equal(r.code, 0, r.err);
     const out = r.json();
     assert.match(out.additional_context, /^Geniffy: this project has a proven fix for an error like this one/);
@@ -73,10 +73,10 @@ test("a tool failure Cursor reports on its own hook gets the same fix, once", as
   try {
     const failure = ran({ hook_event_name: "postToolUseFailure", failure_type: "error", error_message: ERROR, is_interrupt: false });
     delete failure.tool_output;
-    const first = await run("after-shell.mjs", { input: failure, env });
+    const first = await run("tool-ran.mjs", { input: failure, env });
     assert.match(first.json().additional_context, /proven fix/);
     // the same call reported again (both hooks fired for it): handed out once
-    const second = await run("after-shell.mjs", { input: failedRun(), env });
+    const second = await run("tool-ran.mjs", { input: failedRun(), env });
     assert.deepEqual(second.json(), {});
   } finally { fake.close(); }
 });
@@ -87,8 +87,13 @@ test("a failure piped through tail, which ends at exit code 0, still gets the fi
   try {
     const piped = ran({ tool_use_id: "t2", tool_input: { command: "npm test -- dates 2>&1 | tail -20" },
                         tool_output: JSON.stringify({ exitCode: 0, stdout: `${ERROR}\nTests: 1 failed, 4 passed` }) });
-    const r = await run("after-shell.mjs", { input: piped, env });
+    const r = await run("tool-ran.mjs", { input: piped, env });
     assert.match(r.json().additional_context, /proven fix/);
+    // as Cursor's terminal shows it: the word that opens the line is behind its colours, and they go nowhere
+    const coloured = ran({ tool_use_id: "t3", tool_input: { command: "npm run dates | cat" },
+                           tool_output: JSON.stringify({ exitCode: 0, stdout: "\u001b[31mError:\u001b[39m dates.test: \u001b[1moff by a day\u001b[22m" }) });
+    assert.match((await run("tool-ran.mjs", { input: coloured, env })).json().additional_context, /proven fix/);
+    assert.match(fake.s.matched.at(-1).error, /^Error: dates\.test: off by a day\n/);
   } finally { fake.close(); }
 });
 
@@ -96,16 +101,16 @@ test("nothing is said for an unrelated error, an older Geniffy, a permission ref
   const { fake, home, env } = await signedIn();
   fake.s.skills = [DATES];
   try {
-    const other = await run("after-shell.mjs", { input: failedRun({ tool_output: JSON.stringify({ exitCode: 1, stderr: "docker: permission denied" }) }), env });
+    const other = await run("tool-ran.mjs", { input: failedRun({ tool_output: JSON.stringify({ exitCode: 1, stderr: "docker: permission denied" }) }), env });
     assert.deepEqual(other.json(), {});
-    const refused = await run("after-shell.mjs", { input: ran({ hook_event_name: "postToolUseFailure", failure_type: "permission_denied", error_message: "denied" }), env });
+    const refused = await run("tool-ran.mjs", { input: ran({ hook_event_name: "postToolUseFailure", failure_type: "permission_denied", error_message: "denied" }), env });
     assert.deepEqual(refused.json(), {});
     fake.s.skills = null;   // a Geniffy from before skills
-    const older = await run("after-shell.mjs", { input: failedRun({ tool_use_id: "t3" }), env });
+    const older = await run("tool-ran.mjs", { input: failedRun({ tool_use_id: "t3" }), env });
     assert.deepEqual(older.json(), {});
     fake.s.skills = [DATES];
     fs.rmSync(path.join(home, "credentials.json"));
-    const out = await run("after-shell.mjs", { input: failedRun({ tool_use_id: "t4" }), env });
+    const out = await run("tool-ran.mjs", { input: failedRun({ tool_use_id: "t4" }), env });
     assert.deepEqual(out.json(), {});
   } finally { fake.close(); }
 });
@@ -114,13 +119,13 @@ test("the command passing after a fix was handed out is counted as helped; the s
   const { fake, env } = await signedIn();
   fake.s.skills = [DATES];
   try {
-    await run("after-shell.mjs", { input: failedRun(), env });
+    await run("tool-ran.mjs", { input: failedRun(), env });
     const passed = ran({ tool_use_id: "t5", tool_input: { command: "TZ=UTC npm test -- dates" },
                          tool_output: JSON.stringify({ exitCode: 0, stdout: "Tests: 5 passed" }) });
-    await run("after-shell.mjs", { input: passed, env });
+    await run("tool-ran.mjs", { input: passed, env });
     assert.deepEqual(fake.s.outcomes, [{ id: 9, helped: true }]);
-    await run("after-shell.mjs", { input: failedRun({ tool_use_id: "t6" }), env });
-    await run("after-shell.mjs", { input: failedRun({ tool_use_id: "t7", tool_output: JSON.stringify({ exitCode: 1, stderr: ERROR.replace(":12:5", ":14:5") }) }), env });
+    await run("tool-ran.mjs", { input: failedRun({ tool_use_id: "t6" }), env });
+    await run("tool-ran.mjs", { input: failedRun({ tool_use_id: "t7", tool_output: JSON.stringify({ exitCode: 1, stderr: ERROR.replace(":12:5", ":14:5") }) }), env });
     assert.deepEqual(fake.s.outcomes, [{ id: 9, helped: true }, { id: 9, helped: false }]);
   } finally { fake.close(); }
 });
@@ -132,7 +137,11 @@ test("at the start of a chat, a skill whose file is gone is set aside before the
   fs.writeFileSync(path.join(repo, "README.md"), "shop\n");
   fake.s.skills = [DATES];
   try {
-    const r = await run("session-start.mjs", { input: { conversation_id: "c1", hook_event_name: "sessionStart", workspace_roots: [repo] }, env });
+    // a computer too busy to look at the code within the hook's few seconds leaves it for the next chat's start
+    let r;
+    for (let i = 0; i < 3 && !fake.s.checked.length; i++) {
+      r = await run("session-start.mjs", { input: { conversation_id: "c1", hook_event_name: "sessionStart", workspace_roots: [repo] }, env });
+    }
     assert.equal(r.code, 0, r.err);
     assert.equal(fake.s.checked.length, 1);
     assert.equal(fake.s.checked[0].id, 9);

@@ -1,9 +1,10 @@
 // "geniffy login", "geniffy status" and the rest, typed in the chat. A hook catches them before the model sees
 // them, so they work the same in every app, with or without slash commands of its own.
+// The same file in the Cursor, Codex and OpenCode add-ons.
 import { spawn } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { call, credentials, discover, fetchWithin, removeFile, setState, state } from "./lib.mjs";
+import { call, credentials, discover, dropLogs, fetchWithin, removeFile, setState, state } from "./lib.mjs";
 import { signIn } from "./signin.mjs";
 import { SIGN_IN, TOOL_NAME } from "./tool.mjs";
 
@@ -27,7 +28,7 @@ export async function run(name, { here = false } = {}) {
     if (here) {
       signIn().catch(() => {});
     } else {
-      const child = spawn(process.execPath, [LOGIN], { detached: true, stdio: "ignore", env: process.env });
+      const child = spawn(process.execPath, [LOGIN], { detached: true, stdio: "ignore", env: process.env, windowsHide: true });
       child.on("error", () => {});
       child.unref();
     }
@@ -65,6 +66,7 @@ async function logout() {
   } catch {}
   removeFile("credentials.json");
   removeFile("turns");
+  dropLogs();
   return "Signed out of Geniffy on this computer, and nothing more is saved from here. Your memory itself is " +
     "unchanged: to see or erase it, open https://geniffy.com/app.";
 }

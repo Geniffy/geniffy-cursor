@@ -13,10 +13,14 @@ Claude.ai, ChatGPT and other apps. Each memory comes with where and when it was 
 - Before answering anything about the user themselves, their preferences, the people they work with, their
   plans, or decisions made earlier, use `search` (or `ask` for a direct question).
 - When the user refers to earlier work ("like we did last time", "the approach we agreed on"), search for it.
-- Each chat already starts with a short summary of what is known. Search when you need more than that.
+- Each chat already starts with a briefing: where the project stands, what is due, the rules to follow, the skills that
+  apply and what happened last time. When the task changes, call `briefing` again with the new task as `cue`.
+- Search when you need a specific fact the briefing does not hold.
 - When a shell command fails, Geniffy may hand you a proven fix from an earlier session beside the error, with its
-  steps and how to check it. Check that it fits this error, then follow it; say so when it does not. The `skills`
-  tool lists this project's skills.
+  steps and how to check it, and what was tried for it before and did not work. Check that the fix fits this error, then
+  follow it; say so when it does not. The `skills` tool lists this project's skills.
+- To know what an earlier session did ("what did we change when the import broke?"), use `sessions`: it finds sessions
+  by words such as an error, a file or a feature, or gives one session's prompts in order and what it taught.
 
 ## How to use what you find
 

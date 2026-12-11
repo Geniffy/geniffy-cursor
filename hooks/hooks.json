@@ -25,15 +25,15 @@
         "timeout": 10
       }
     ],
+    "sessionEnd": [
+      {
+        "command": "node \"${CURSOR_PLUGIN_ROOT}/scripts/stop.mjs\"",
+        "timeout": 10
+      }
+    ],
     "beforeMCPExecution": [
       {
         "command": "node \"${CURSOR_PLUGIN_ROOT}/scripts/allow-reads.mjs\"",
-        "timeout": 5
-      }
-    ],
-    "afterShellExecution": [
-      {
-        "command": "node \"${CURSOR_PLUGIN_ROOT}/scripts/tool-ran.mjs\"",
         "timeout": 5
       }
     ],
@@ -51,15 +51,14 @@
     ],
     "postToolUse": [
       {
-        "command": "node \"${CURSOR_PLUGIN_ROOT}/scripts/after-shell.mjs\"",
-        "matcher": "Shell",
+        "command": "node \"${CURSOR_PLUGIN_ROOT}/scripts/tool-ran.mjs\"",
+        "matcher": "^(?:[^MW]|W[^r]|M[^C])",
         "timeout": 6
       }
     ],
     "postToolUseFailure": [
       {
-        "command": "node \"${CURSOR_PLUGIN_ROOT}/scripts/after-shell.mjs\"",
-        "matcher": "Shell",
+        "command": "node \"${CURSOR_PLUGIN_ROOT}/scripts/tool-ran.mjs\"",
         "timeout": 6
       }
     ]

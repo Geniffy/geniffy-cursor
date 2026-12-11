@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.5.0
+
+- **Every chat, on your Sessions page.** Each save now says what only Cursor sees of the chat: its version, the model,
+  the branch, the commit the folder is on, where the repository lives (any token in its address removed) and the commits
+  made since the last save. The Geniffy app's Sessions page shows each chat with its prompts, every command, file read
+  and edit beside what came back, what failed, and what it taught.
+- **Every step is kept.** File reads, searches, MCP tools, what you declined and what was stopped are now saved beside
+  the commands and the edits, in the order they happened, and so is everything the agent said along the way, not only
+  its last answer.
+- **The lines an edit changed.** Each save carries them, for your Sessions page. No model reads them and nothing is
+  learned from them. `GENIFFY_EDIT_LINES=off` sends only which file changed and by how many lines.
+- **A turn you stop is saved too,** and so is a chat you close. A save runs in a process of its own, so it finishes
+  after Cursor has closed, and one that fails is sent with the next one, or when the next chat starts, never twice.
+- **More secrets are caught on your computer.** A secret is now also known by its name in any form (`DB_PASSWORD=…`,
+  `"client_secret": "…"`), where before some were removed only once they reached Geniffy. Of a file that holds secrets
+  only its name and its line counts are sent, and never what a command that prints one printed.
+- **No odd character stops a save.** Output with a zero byte or half an emoji in it, as some Windows tools print, kept a
+  chat from being saved from then on. Both are taken out, and so are a terminal's colours and progress bars.
+- **Windows.** When two of the plugin's hooks use one of its files in the same moment, neither loses what the other
+  wrote: not your sign-in, not how far a chat was saved, not a pause.
+- **Worktrees.** A chat in a git worktree, made by Cursor or by hand, belongs to the project it was made from: it
+  starts with that project's memory and is saved to it.
+- **A fuller briefing.** A chat opens with up to 7,000 characters of it, so a project that learned a lot still opens
+  with every one of its rules.
+- **Who a rule is for.** Each request says it comes from Cursor, so a rule or a skill kept to other tools is not handed
+  to it, and the Geniffy app can say how many sessions used one. A rule now arrives in one shape: what to do, when, what
+  not to do, and why.
+- **`sessions`,** a memory tool that only reads, runs without asking: what earlier sessions on the project did. A server
+  that only took Geniffy's name, at another address, still asks.
+
 ## 0.4.2
 
 - The shared skills code, as in the Claude Code add-on 0.5.1: every command a line runs is read, on each of its
