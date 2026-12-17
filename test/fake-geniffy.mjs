@@ -10,6 +10,9 @@ export async function startFake({ accessTtl = 3600, scope = "memory:read memory:
     clients: new Map(), codes: new Map(), access: new Map(), refresh: new Map(),
     refreshCalls: 0, revoked: [], remembered: [], ended: false, deny: false, scope, accessTtl,
     key: null, briefing: null, briefed: [],   // set briefing to answer the briefing tool, as a Geniffy with briefings does
+    // set turn (args => reply) to answer a briefing asked for one prompt, as a Geniffy with turns (3.13) does; left
+    // null, such a call is answered as any briefing is, as a Geniffy from before turns would
+    turn: null, turns: [],
     // set skills (an array) to answer the skills tools, as a Geniffy with skills does: a skill with `only` is matched
     // only by an error holding those words
     skills: null, matched: [], listed: [], checked: [], outcomes: [],
@@ -20,6 +23,10 @@ export async function startFake({ accessTtl = 3600, scope = "memory:read memory:
     rules: null, agentsMd: "",
     // a save that takes a while, and one refused once so many went through (the network gone halfway)
     slowMs: 0, refuseAfter: null,
+    // 0.9, teams: the place the next approval saves into, as the person chooses it on Geniffy's approval screen
+    // ({ id: a team's id or null for Personal, name }); left null, answers name no place, as a Geniffy from before
+    // teams. placeOf: each sign-in's place; left: the teams the person is no longer in; into: where each tool call went.
+    place: null, placeOf: new Map(), left: new Set(), into: [],
   };
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, base);
@@ -33,8 +40,11 @@ export async function startFake({ accessTtl = 3600, scope = "memory:read memory:
       const at = id("gnf_at_"), rt = id("gnf_rt_");
       s.access.set(at, { exp: Date.now() + s.accessTtl * 1000, family });
       s.refresh.set(rt, { family, used: false });
-      return { access_token: at, refresh_token: rt, token_type: "Bearer", expires_in: s.accessTtl, scope: s.scope };
+      const place = s.placeOf.get(family);
+      return { access_token: at, refresh_token: rt, token_type: "Bearer", expires_in: s.accessTtl, scope: s.scope,
+               ...(place ? { geniffy_place: place } : {}) };
     };
+    const gone = (place) => `You're no longer in ${place.name}. Sign in again to choose where your agent saves.`;
 
     if (url.pathname === "/.well-known/oauth-authorization-server") {
       return json(200, { issuer: base, authorization_endpoint: `${base}/oauth/authorize`,
@@ -60,7 +70,8 @@ export async function startFake({ accessTtl = 3600, scope = "memory:read memory:
         back.searchParams.set("error", "access_denied");
       } else {
         const code = id("code_");
-        s.codes.set(code, { client: q.get("client_id"), redirect: q.get("redirect_uri"), challenge: q.get("code_challenge") });
+        s.codes.set(code, { client: q.get("client_id"), redirect: q.get("redirect_uri"), challenge: q.get("code_challenge"),
+                            place: s.place });
         back.searchParams.set("code", code);
       }
       res.writeHead(302, { Location: back.toString() }).end();
@@ -73,12 +84,18 @@ export async function startFake({ accessTtl = 3600, scope = "memory:read memory:
         s.codes.delete(f.code);
         const verified = c && createHash("sha256").update(f.code_verifier || "").digest("base64url") === c.challenge;
         if (!verified || c.redirect !== f.redirect_uri || c.client !== f.client_id) return json(400, { error: "invalid_grant" });
-        return json(200, issue(id("family_")));
+        const family = id("family_");
+        if (c.place) s.placeOf.set(family, c.place);
+        return json(200, issue(family));
       }
       if (f.grant_type === "refresh_token") {
         s.refreshCalls += 1;
         const r = s.refresh.get(f.refresh_token);
         if (!r || s.ended) return json(400, { error: "invalid_grant" });
+        const place = s.placeOf.get(r.family);
+        if (place?.id && s.left.has(place.id)) {
+          return json(400, { error: "invalid_grant", error_description: gone(place), geniffy_reason: "not_in_team" });
+        }
         if (r.used) {
           s.ended = true; // reuse: the whole sign-in ends, as Geniffy's does
           return json(400, { error: "invalid_grant" });
@@ -99,6 +116,11 @@ export async function startFake({ accessTtl = 3600, scope = "memory:read memory:
       if (!a || a.exp < Date.now() || s.ended) {
         return json(401, { error: "invalid_token" }, { "WWW-Authenticate": 'Bearer error="invalid_token"' });
       }
+      const place = s.placeOf.get(a.family);
+      if (place?.id && s.left.has(place.id)) {   // its person left the team: refused with why, as Geniffy does
+        return json(403, { jsonrpc: "2.0", id: null, error: { code: -32001, message: gone(place),
+                                                              data: { reason: "not_in_team", team: place } } });
+      }
       const { id: rid, method, params } = JSON.parse(raw);
       // a zero byte or half an emoji anywhere in a call and it is refused whole, as Geniffy did before 3.12
       if (/(?<!\\)(?:\\\\)*\\u(?:0000|d[89a-f][0-9a-f]{2})/i.test(raw)) {
@@ -109,6 +131,7 @@ export async function startFake({ accessTtl = 3600, scope = "memory:read memory:
       if (method === "ping") return ok({});
       if (method === "tools/call") {
         const { name, arguments: args } = params;
+        s.into.push({ name, place: place?.id ?? null, project: args?.project });
         if (name === "profile") {
           return toolResult({ subject: null, lasting: [{ topic: "tools", value: "Prefers pnpm to npm." }],
                               current: [{ topic: "work", value: "Shipping the Claude Code plugin." }], memories: 12 });
@@ -120,6 +143,10 @@ export async function startFake({ accessTtl = 3600, scope = "memory:read memory:
             { id: "memory:2", title: "y", url: "u", text: "Lunch is at one.", said_at: "2026-09-30T09:00:00Z",
               source: { title: "Call with Priya" } },
           ] });
+        }
+        if (name === "briefing" && args.turn && s.turn) {
+          s.turns.push(args);
+          return toolResult(s.turn(args));
         }
         if (name === "briefing" && s.briefing) {
           s.briefed.push(args);

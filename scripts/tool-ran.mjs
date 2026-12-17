@@ -11,7 +11,7 @@
 // solved again from zero. After a command passes, Geniffy is told whether a fix it handed out helped. Quick, and quiet
 // when there is nothing to say: no sign-in, no skill that fits, or a Geniffy from before skills.
 import { randomUUID } from "node:crypto";
-import { hookInput, projectName, reply } from "./core/lib.mjs";
+import { hookInput, inFolder, projectName, reply } from "./core/lib.mjs";
 import { isEdit, placeOf, toolCall, toolResult } from "./core/record.mjs";
 import { onFailure, onSuccess, readsFailed } from "./core/skills.mjs";
 import { dirOf, keep, ours, sessionOf } from "./event.mjs";
@@ -19,6 +19,7 @@ import { dirOf, keep, ours, sessionOf } from "./event.mjs";
 const input = await hookInput();
 const event = String(input.hook_event_name || "");
 const dir = dirOf(input);
+inFolder(dir);   // written down, and asked, with the sign-in of the place this folder saves into
 
 // ── what Cursor hands over, read ────────────────────────────────────────────────────────────────────────
 // A call's input and its result come as JSON, or as JSON text: {"exitCode":1,"stdout":"…","stderr":"…"} from a command,

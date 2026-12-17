@@ -29,10 +29,25 @@ Restart Cursor, then two sign-ins, each one click in the browser, with no key to
 The plugin's hooks run with Node.js 18 or later, so `node` needs to be on your `PATH`.
 
 On a server or in CI there is no browser: set `GENIFFY_API_KEY`, with a key from **API keys** in the Geniffy app, and
-automatic memory uses it instead of a sign-in. It reaches your own memory. Each turn then waits up to eight seconds for
-its save, so a machine that is switched off the moment Cursor is done has sent it.
+automatic memory uses it instead of a sign-in. It reaches the memory it was made in: your own, or a team's. Each turn
+then waits up to eight seconds for its save, so a machine that is switched off the moment Cursor is done has sent it.
 
 On Windows the plugin works the same with Git Bash and with PowerShell.
+
+### Your own memory and a team's
+
+When you are in a team on Geniffy, the approval screen of `geniffy login` asks where the sign-in saves: **Personal** or
+the team. The folder you typed it in saves there from then on, and so do the other repositories of its owner on this
+computer (`github.com/acme`) that never had a place chosen. A repository you open for the first time saves where its
+owner's others were chosen to go, else into Personal, and Cursor says once where that is. A repository keeps its place,
+so a later sign-in never moves it unseen: to move one, type `geniffy login` in it and choose again. `geniffy status`
+says where the folder you are in saves, and why.
+
+The memory tools have a sign-in of their own, made in Cursor Settings, MCP, and reach the place chosen then, from every
+folder. To point them at another place, sign them in again there and choose it.
+
+This computer keeps one sign-in for each place. When you leave a team, its sign-in ends: Cursor says so once, and the
+repositories that saved there save nothing until you choose a place for them again. Nothing goes into Personal instead.
 
 ### Updating
 
@@ -76,10 +91,10 @@ model and are never saved.
 
 | Command | |
 | --- | --- |
-| `geniffy login` | Sign in for automatic memory (once per computer) |
-| `geniffy status` | Whether you're signed in, whether saving is on, and what was saved last |
+| `geniffy login` | Sign in for automatic memory (once per computer). In a team, also choose where this folder saves: Personal or the team |
+| `geniffy status` | Whether you're signed in, where this folder saves, whether saving is on, and what was saved last |
 | `geniffy pause`, `geniffy resume` | Stop or restart saving. Chats still start with what Geniffy remembers |
-| `geniffy logout` | Sign out on this computer |
+| `geniffy logout` | Sign out on this computer, from every place |
 
 `/geniffy-remember` saves something on purpose, and `/geniffy-recall` asks your memory, with sources.
 
@@ -104,8 +119,9 @@ model and are never saved.
   Sessions page. Nothing else from git is sent. Cursor tells its plugins no token counts, so a chat shows none.
 - **Commands.** The Geniffy commands aren't saved.
 - **Everything, while paused.** `geniffy pause` stops saving until you resume.
-- **The sign-in itself** lives in `~/.geniffy/cursor/`, readable only by you. `geniffy logout` ends it at Geniffy
-  and deletes it here.
+- **The sign-ins themselves**, one for each place, and where each repository saves (its folder, and the owner its
+  remote names) live in `~/.geniffy/cursor/`, readable only by you. `geniffy logout` ends them at Geniffy and deletes
+  them here.
 
 ## One memory, in every app
 
@@ -120,8 +136,8 @@ npm test     # node --test, no dependencies
 ```
 
 Set `GENIFFY_API_URL` to point the scripts at another Geniffy server, and `GENIFFY_PLUGIN_HOME` to keep their
-files somewhere other than `~/.geniffy/cursor`. `files.mjs`, `scrub.mjs`, `record.mjs`, `lines.mjs`, `save.mjs`,
-`outbox.mjs` and `skills.mjs` in `scripts/core` are the same files in every Geniffy add-on.
+files somewhere other than `~/.geniffy/cursor`. `files.mjs`, `scrub.mjs`, `record.mjs`, `lines.mjs`, `places.mjs`,
+`save.mjs`, `outbox.mjs` and `skills.mjs` in `scripts/core` are the same files in every Geniffy add-on.
 
 ## Security
 
