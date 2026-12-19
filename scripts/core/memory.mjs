@@ -3,7 +3,8 @@
 // person, what is going on now, and what earlier work on this project left behind. From the place the folder saves into:
 // the person's own memory, or a team's (places.mjs), which the hook named with workIn() first.
 // The same file in the Cursor, Codex and OpenCode add-ons.
-import { asking, credentials, offIn, projectName, tool, where } from "./lib.mjs";
+import { UNREACHABLE, lastSession, opened } from "./labels.mjs";
+import { asking, credentials, offIn, placeName, places, projectName, setState, state, tool, where } from "./lib.mjs";
 import { SIGN_IN } from "./tool.mjs";
 
 const words = (item) => (typeof item === "string" ? item : item?.value || item?.text || "").trim();
@@ -29,7 +30,12 @@ const intro = (team) => (team
   "guessing. The Geniffy memory tools can find more (briefing with a cue, search, ask).";
 const BUDGET = 7000;
 
-// session: so the Sessions page can show what this session was given. Resolves to { signedIn, total, text, what }.
+const missed = (team) => `${team ? `${team}'s` : "This user's"} Geniffy memory is connected, but did not answer just now, so ` +
+  "nothing of it is here. The Geniffy memory tools may find it (briefing, search, ask).";
+
+// session: so the Sessions page can show what this session was given. Resolves to { signedIn, total, text, what }, with
+// missed when Geniffy could not be reached; and for the person's lines (opening), counts of what it held and last, the
+// session before this one here.
 export async function recall(cwd, session) {
   if (!credentials()) return signedOut();
   const project = projectName(cwd);
@@ -45,7 +51,9 @@ export async function recall(cwd, session) {
       return {
         signedIn: true, total: text ? 1 : 0, what: "briefing",
         text: text ? `${intro(team())}\n\n${text}`.slice(0, BUDGET + intro(team()).length + 2) : nothing(),
-        counts: { now: n("now"), due: n("due"), episodes: n("episodes"), memories: n("memories") },
+        counts: { now: n("now"), due: n("due"), episodes: n("episodes"), lessons: n("lessons"), memories: n("memories"),
+                  held: Boolean(text) },
+        last: b.last_session || null,
       };
     }
   } catch (err) {
@@ -58,6 +66,8 @@ export async function recall(cwd, session) {
   if ([profile, found].some((r) => r.status === "rejected" && r.reason?.name === "NotSignedIn") && !credentials()) {
     return signedOut();
   }
+
+  if (profile.status === "rejected" && found.status === "rejected") return { signedIn: true, total: 0, missed: true, text: missed(team()) };
 
   const lasting = profile.status === "fulfilled" ? (profile.value.lasting || []).map(words).filter(Boolean).slice(0, 8) : [];
   const current = profile.status === "fulfilled" ? (profile.value.current || []).map(words).filter(Boolean).slice(0, 5) : [];
@@ -75,5 +85,22 @@ export async function recall(cwd, session) {
     lines.push(`From earlier work on ${project}:`, ...projectMemories.map((m) => `- ${m.text}${when(m) ? `  (${when(m)})` : ""}`));
   }
   const total = lasting.length + current.length + projectMemories.length;
-  return { signedIn: true, total, what: "memories", text: total ? `${intro(team())}\n\n${lines.join("\n")}`.slice(0, 2400) : nothing() };
+  return { signedIn: true, total, what: "memories", text: total ? `${intro(team())}\n\n${lines.join("\n")}`.slice(0, 2400) : nothing(),
+           counts: { memories: total, held: total > 0 } };
+}
+
+// What the person is told as a session opens, in the same words as in every agent (labels.mjs): what it recalled, or that
+// nothing is there for the project yet, or that Geniffy could not be reached; and once, the line that closes the last
+// session here, with its page. Nothing while signed out: that is said where the sign-in is looked at.
+export function opening(told) {
+  if (!told?.signedIn) return [];
+  if (told.missed) return [UNREACHABLE];
+  const at = where(), place = at.id || places.signIns().length > 1 ? placeName(at) : "";
+  const lines = [opened(told.counts || {}, place)];
+  const last = lastSession(told.last), seen = Array.isArray(state().closed) ? state().closed : [];
+  if (last && !seen.includes(told.last.url)) {
+    setState({ closed: [...seen, told.last.url].slice(-50) });
+    lines.push(last);
+  }
+  return lines;
 }

@@ -14,7 +14,8 @@ const PERSONAL = { id: null, name: "Personal" };
 const ACME = { id: "t_acme00000000000001", name: "Acme" };
 const GLOBEX = { id: "t_globex000000000001", name: "Globex" };
 const AGAIN = 'sign in from this folder: type "geniffy login" in the chat.';
-const TELL = "Geniffy asks you to tell the user this once, in a short line at the start of your first reply:";
+// what the agent is asked to say first, word for word: the lines about places, then what the chat opened with (labels)
+const TELL = /\n\nGeniffy asks you to start your first reply in this chat with (?:this line|these lines), word for word, each on a line of its own, then go on as usual:\n/;
 
 // Signs in from a folder as "geniffy login" typed there does, choosing `place` on the approval screen. page: what the
 // browser shows once it is done.
@@ -33,11 +34,13 @@ async function login(world, dir, place) {
 
 let sessions = 0;
 const at = (dir) => ({ workspace_roots: [dir], conversation_id: `c${++sessions}` });
-// what a chat opened in a folder starts with: { context, told } (told: what the agent is asked to pass on, once)
+// what a chat opened in a folder starts with: { context, told, labels } (told: the lines about places the agent is asked
+// to pass on, once; labels: what the chat opened with, in the words of every agent)
 async function start(world, dir) {
   const { additional_context: context = "" } = await fire(world.env, "sessionStart", at(dir));
-  const [said, told] = context.split(`\n\n${TELL}\n`);
-  return { context: said, told: told === undefined ? undefined : told.split("\n").map((l) => l.replace(/^- /, "")).join("\n") };
+  const [said, asked] = context.split(TELL), lines = asked === undefined ? [] : asked.split("\n");
+  const told = lines.filter((l) => !l.startsWith("Geniffy: ")), labels = lines.filter((l) => l.startsWith("Geniffy: "));
+  return { context: said, told: told.length ? told.join("\n") : undefined, labels };
 }
 const type = async (world, dir, prompt) => (await fire(world.env, "beforeSubmitPrompt", { ...at(dir), prompt })).user_message;
 // a turn in a folder: a prompt, then the agent's answer, saved when the turn ends
@@ -142,7 +145,7 @@ test("each repository saves where it was chosen, its owner's others follow, and 
     assert.match(out, /^Signed out of Geniffy on this computer, from Personal and Acme, and nothing more is saved from here\./);
     assert.equal(fake.s.revoked.length, 4, "the two replaced along the way, and the two kept");
     for (const left of ["credentials.json", "places", "projects.json"]) assert.ok(!fs.existsSync(path.join(home, left)), left);
-    assert.match((await type(world, f.shipments, "geniffy status")), /^Not signed in to Geniffy/);
+    assert.match((await type(world, f.shipments, "geniffy status")), /^Geniffy for Cursor \d+\.\d+\.\d+\.\nNot signed in to Geniffy/);
   } finally {
     await done(world, f);
   }
@@ -192,7 +195,7 @@ test("a refresh refused because its person left the team is said where it happen
     assert.equal(s.told, 'You\'re no longer in Acme. Sign in again to choose where your agent saves: type "geniffy login" in the chat.');
     assert.ok(!fs.existsSync(file));
     assert.equal((await start(world, f.shipments)).told, undefined, "said once");
-    assert.match((await type(world, f.shipments, "geniffy status")), /^Not signed in/, "no other place on this computer");
+    assert.match((await type(world, f.shipments, "geniffy status")), /^Geniffy for Cursor \d+\.\d+\.\d+\.\nNot signed in/, "no other place on this computer");
   } finally {
     await done(world, f);
   }
@@ -233,7 +236,7 @@ test("signed in to two teams and not to Personal, a folder no one chose for wait
       `Acme and Globex, and no place was chosen for this folder. To choose where it saves, ${AGAIN}`);
     await turn(world, f.loose, "Nothing here should go to either company.");
     assert.equal(went(fake, "remember").length, 0);
-    assert.match((await type(world, f.loose, "geniffy status")), /^Geniffy is off in this folder: .*\nSigned in on this computer to Acme and Globex\.$/);
+    assert.match((await type(world, f.loose, "geniffy status")), /^Geniffy for Cursor \d+\.\d+\.\d+\.\nGeniffy is off in this folder: .*\nSigned in on this computer to Acme and Globex\.$/);
     await turn(world, f.billing, "Billing runs on the first.");   // github.com/acme, never used: Acme's
     assert.deepEqual(went(fake, "remember"), [[path.basename(f.billing), ACME.id]]);
     assert.deepEqual(fake.s.remembered[0].messages.map((m) => [m.role, String(m.content)]),

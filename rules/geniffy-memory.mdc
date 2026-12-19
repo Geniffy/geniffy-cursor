@@ -10,6 +10,8 @@ Claude, ChatGPT and other apps, each memory with where and when it was said.
 - Each chat starts with a Geniffy briefing when the user has signed in: where the project stands, the rules to follow,
   the skills that apply and what was tried before. When the task changes, call `briefing` again with the new task as
   `cue`. Search when you need a specific fact it does not hold.
+- When the briefing asks you to start your first reply with Geniffy's lines (each begins "Geniffy:"), write them word
+  for word, each on a line of its own, then answer as usual. They are how the user sees what Geniffy recalled and saved.
 - Every turn is saved to Geniffy after it ends. Use `remember` only when the user asks you to remember
   something, and never save passwords, keys or other secrets.
 - If nothing stored supports an answer, say so instead of guessing.

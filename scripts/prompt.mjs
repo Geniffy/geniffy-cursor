@@ -10,7 +10,7 @@ const input = await hookInput();
 const prompt = String(input.prompt || "").trim();
 const name = command(prompt), dir = dirOf(input);
 if (name) {
-  reply({ continue: false, user_message: await run(name, { dir }) });
+  reply({ continue: false, user_message: await run(name, { dir, prompt }) });
 } else {
   workIn(dir, { pin: true });   // written down only where this folder saves somewhere
   const said = saidText(prompt);

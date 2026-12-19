@@ -89,6 +89,39 @@ test("signing in, what a chat starts with, and signing out", async () => {
   }
 });
 
+test("geniffy feedback goes to the Geniffy team as it was typed, and never to the model or the memory", async () => {
+  const world = await setup();
+  const { fake, env } = world;
+  const key = ["sk-", "ant-api03-", "c".repeat(30)].join("");   // put together here, so no scanner takes it for a real one
+  try {
+    const signedOut = await type(env, "geniffy feedback The briefing saves me an hour a day.");
+    assert.equal(signedOut.continue, false);
+    assert.match(signedOut.user_message, /Not signed in to Geniffy: type "geniffy login" in the chat\./);
+    assert.equal(fake.s.feedback.length, 0);
+
+    assert.equal((await login(env)).code, 0);
+    const sent = await type(env, "geniffy feedback problem: recall missed yesterday's fix.\nIt said nothing relevant.");
+    assert.equal(sent.continue, false, "it never reaches the model");
+    assert.match(sent.user_message, /The Geniffy team reads every message/);
+    assert.deepEqual(fake.s.feedback.at(-1), { text: "recall missed yesterday's fix.\nIt said nothing relevant.", kind: "problem" });
+
+    await type(env, `/geniffy-feedback Love the briefing. Here is my key ${key}`);
+    assert.equal(fake.s.feedback.at(-1).kind, "idea", "an idea unless it says otherwise");
+    assert.ok(!fake.s.feedback.at(-1).text.includes(key), "a secret is taken out before it goes");
+    assert.match(fake.s.feedback.at(-1).text, /^Love the briefing\./);
+
+    assert.match((await type(env, "geniffy feedback")).user_message, /what you'd like the Geniffy team to know/);
+    assert.equal(fake.s.feedback.length, 2, "nothing is sent without words");
+
+    fake.s.refuseFeedback = "That is a lot of feedback this hour, and we have every one. Send the rest in an hour.";
+    assert.match((await type(env, "geniffy feedback One more thing.")).user_message, /a lot of feedback this hour/);
+    assert.deepEqual(await type(env, "how do I send geniffy feedback?"), { continue: true }, "a question about it is just a question");
+    assert.equal(fake.s.remembered.length, 0, "feedback is never saved as a memory");
+  } finally {
+    await tidy(world);
+  }
+});
+
 test("reading only, and saying no", async () => {
   const world = await setup({ scope: "memory:read" });
   const { fake, home, env } = world;

@@ -214,7 +214,9 @@ test("a chat opens with the briefing for its project, and a skill kept to anothe
   try {
     fake.s.briefing = { project: "demo-app", briefing: "Where things stand (demo-app):\n- Focus: the upload limit", now: [{}], due: [], episodes: [], memories: [] };
     const out = await fire(env, "sessionStart", { session_id: "c9", conversation_id: "c9" });
-    assert.match(out.additional_context, /^You have this user's Geniffy memory[\s\S]*\n\nWhere things stand \(demo-app\):\n- Focus: the upload limit$/);
+    assert.match(out.additional_context, /^You have this user's Geniffy memory[\s\S]*\n\nWhere things stand \(demo-app\):\n- Focus: the upload limit\n\n/);
+    assert.match(out.additional_context, /\nGeniffy asks you to start your first reply in this chat with this line, word for word, each on a line of its own, then go on as usual:\nGeniffy: recalled where things stand$/,
+                 "Cursor shows nothing a hook says as a chat starts: the agent says what Geniffy recalled, in its words");
     assert.deepEqual(fake.s.briefed, [{ project: "demo-app", budget_chars: 7000, tool: "cursor", session: "c9" }]);
   } finally {
     await tidy(world);
