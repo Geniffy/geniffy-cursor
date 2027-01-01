@@ -30,6 +30,6 @@ body:
     attributes:
       label: Versions and system
       description: The add-on's version (`geniffy status` in a chat says it) and Cursor's (its About window), and your system.
-      placeholder: add-on 0.7.2, Cursor <version>, Ubuntu 24.04
+      placeholder: add-on 0.7.3, Cursor <version>, Ubuntu 24.04
     validations:
       required: true

@@ -130,7 +130,7 @@ test("the command passing after a fix was handed out is counted as helped; the s
   } finally { fake.close(); }
 });
 
-test("at the start of a chat, a skill whose file is gone is set aside before the briefing", async () => {
+test("at the start of a chat, a skill whose code is gone is set aside before the briefing", async () => {
   const { fake, env } = await signedIn();
   const repo = fs.mkdtempSync(path.join(os.tmpdir(), "shop-"));
   execFileSync("git", ["init", "-q"], { cwd: repo });

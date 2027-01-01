@@ -78,9 +78,9 @@ correcting, risky actions and costly habits. None of it is handed to the agent u
 agent can read what waits there, and never decides it. A team that wants a person to approve everything a session
 teaches first turns that on there.
 
-Before a chat opens, each skill, and each fix that didn't work, is checked against the code on disk. One whose file or
-function is gone is set aside and never handed out; if it comes back (you were on another branch) it does too, and if
-it is still gone a day later it retires.
+Before a chat opens, each skill, and each fix that didn't work, is checked against the code on disk, committed or not.
+One is set aside, and not handed out, when none of the files and functions it names is there any more; it comes back
+when any of them does (you were on another branch), and retires after two weeks without.
 
 What you see is said in the same words in every agent. Cursor shows nothing an add-on says as a chat starts, so the
 agent opens its first reply with Geniffy's lines, word for word: what the chat recalled (`Geniffy: recalled where things
