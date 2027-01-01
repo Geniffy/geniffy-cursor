@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { read } from "./files.mjs";
 import {
   CHOOSE, aboutPlaces, addonVersion, apiKey, call, credentials, discover, dropLogs, fetchWithin, listed, offLine, placeName, places,
-  removeFile, savesInto, scrub, setState, signedInAnywhere, state, tool, where, workIn,
+  removeFile, savesInto, scrub, setPaused, signedInAnywhere, state, tool, where, workIn,
 } from "./lib.mjs";
 import { signIn } from "./signin.mjs";
 import { SIGN_IN, TOOL_NAME } from "./tool.mjs";
@@ -52,12 +52,12 @@ export async function run(name, { here = false, dir = null, signedIn = () => {},
   if (name === "status") return status(dir);
   if (name === "feedback") return feedback(prompt, dir);
   if (name === "pause") {
-    setState({ paused: true });
+    setPaused(true);
     removeFile("turns");
     return "Saving to Geniffy is paused. Chats still start with what it remembers. geniffy resume turns saving back on.";
   }
   if (name === "resume") {
-    setState({ paused: false });
+    setPaused(false);
     return "Saving to Geniffy is back on, after every turn.";
   }
   return `Geniffy memory in ${TOOL_NAME}. Type: geniffy login (connect), geniffy status, geniffy pause, ` +

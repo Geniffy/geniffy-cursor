@@ -129,7 +129,7 @@ model and are never saved.
   where the repository lives (with any token in its address removed) and the commits made since the last save, for your
   Sessions page. Nothing else from git is sent. Cursor tells its plugins no token counts, so a chat shows none.
 - **Commands.** The Geniffy commands aren't saved.
-- **Everything, while paused.** `geniffy pause` stops saving until you resume.
+- **Everything, while paused.** `geniffy pause` stops saving until you resume, and what was said in between is never sent later.
 - **The sign-ins themselves**, one for each place, and where each repository saves (its folder, and the owner its
   remote names) live in `~/.geniffy/cursor/`, readable only by you. `geniffy logout` ends them at Geniffy and deletes
   them here.

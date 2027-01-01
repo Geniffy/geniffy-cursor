@@ -159,6 +159,47 @@ test("what happens while paused, signed out or in a sub-agent's own chat is neve
   }
 });
 
+test("a turn typed while paused stays out as a whole, also when saving comes back on in the middle of it", async () => {
+  const world = await signedIn();
+  const { fake, env } = world;
+  const elsewhere = (prompt) => fire(env, "beforeSubmitPrompt", { prompt, conversation_id: "another-window", session_id: "another-window" });
+  try {
+    await turn(env, "The invoices go out on the 3rd.", [], "Noted, the 3rd.");
+    assert.equal(fake.s.remembered.length, 1);
+    await elsewhere("geniffy pause");
+    await fire(env, "beforeSubmitPrompt", { prompt: "Between us: two people leave in March." });
+    await elsewhere("geniffy resume");
+    await fire(env, ...shell("cat rota.md", { exitCode: 0, stdout: "two people leave" }));
+    await fire(env, "afterAgentResponse", { text: "Understood: two people leave in March." });
+    await fire(env, "stop", { status: "completed" });
+    assert.equal(fake.s.remembered.length, 1, "nothing of that turn goes, its answer neither");
+    await turn(env, "Now the README.", [], "Written.");
+    assert.deepEqual(said(fake.s.remembered[1]), ["Now the README.", "Written."]);
+  } finally {
+    await tidy(world);
+  }
+});
+
+test("a pause made in the Geniffy app holds here too: what it refused is not sent later", async () => {
+  for (const how of ["refused", "told"]) {
+    const world = await signedIn();
+    const { fake, home, env } = world;
+    try {
+      await turn(env, "The invoices go out on the 3rd.", [], "Noted, the 3rd.");
+      fake.s.paused = how;
+      await turn(env, "Between us: two people leave in March.", [], "Understood, in March.");
+      assert.deepEqual(jobs(home), [], "nothing waits to be sent again");
+      assert.match((await fire(env, "beforeSubmitPrompt", { prompt: "geniffy status" })).user_message, /Saving is paused in Geniffy/);
+      fake.s.paused = null;
+      await fire(env, "sessionStart", { conversation_id: "c2", session_id: "c2" });
+      await turn(env, "Now the README.", [], "Written.");
+      assert.deepEqual(fake.s.remembered.map(said), [["The invoices go out on the 3rd.", "Noted, the 3rd."], ["Now the README.", "Written."]]);
+    } finally {
+      await tidy(world);
+    }
+  }
+});
+
 test("a turn that could not be sent goes when the next chat starts, and an unfinished one says so", async () => {
   const world = await signedIn();
   const { fake, home, env } = world;
