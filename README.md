@@ -17,7 +17,7 @@ of a guess.
 As a local plugin, from this repository:
 
 ```bash
-git clone https://github.com/Geniffy/geniffy-cursor ~/.cursor/plugins/local/geniffy
+git clone https://github.com/Geniffy/geniffy-cursor "$HOME/.cursor/plugins/local/geniffy"
 ```
 
 Restart Cursor, then two sign-ins, each one click in the browser, with no key to copy:
@@ -54,7 +54,7 @@ repositories that saved there save nothing until you choose a place for them aga
 A local plugin stays on the version you cloned. To update it, in a terminal:
 
 ```bash
-git -C ~/.cursor/plugins/local/geniffy pull
+git -C "$HOME/.cursor/plugins/local/geniffy" pull
 ```
 
 Then restart Cursor.
@@ -71,11 +71,12 @@ Then restart Cursor.
 | A command fails | The skills this project learned for that error are handed to the agent beside it, with what was tried for it before and didn't work, so a problem solved once is not solved again from zero. A failure hidden behind a pipe (`npm test | tail`) counts too |
 | The command passes after it | The skill counts as having helped; the same error coming back counts as not, and a fix that fails three times without helping retires |
 | The agent works in a worktree | A chat in a git worktree, made by Cursor or by hand, belongs to the project it was made from: it starts with that project's memory and is saved to it |
-| The agent needs more | The memory tools that only read (`search`, `ask`, `fetch`, `profile`, `list_memories`, `briefing`, `skills`, `sessions`) run without asking; saving, correcting and forgetting ask first. `sessions` finds what earlier sessions on the project did |
+| The agent needs more | The memory tools that only read (`search`, `ask`, `fetch`, `profile`, `list_memories`, `briefing`, `skills`, `sessions`, `findings`) run without asking; saving, correcting and forgetting ask first. `sessions` finds what earlier sessions on the project did, and `findings` what Geniffy noticed across them |
 
 In the Geniffy app, **Skills, Review** holds what shows only across sessions: work that repeats, things you keep
-correcting, risky actions and costly habits. None of it reaches the agent until you approve it. A team that wants a person
-to approve everything a session teaches first turns that on there.
+correcting, risky actions and costly habits. None of it is handed to the agent until you approve it; with `findings` the
+agent can read what waits there, and never decides it. A team that wants a person to approve everything a session
+teaches first turns that on there.
 
 Before a chat opens, each skill, and each fix that didn't work, is checked against the code on disk. One whose file or
 function is gone is set aside and never handed out; if it comes back (you were on another branch) it does too, and if
@@ -86,6 +87,9 @@ agent opens its first reply with Geniffy's lines, word for word: what the chat r
 stand, 2 things due and 5 memories`), or `Geniffy: nothing relevant yet` for a project it holds nothing about, or
 `Geniffy: could not reach memory, so nothing was recalled`; and once, the line that closes the last chat here:
 `Geniffy: your last session here saved 4 memories. Review them:` and its page.
+
+Cursor shows Geniffy's lines only in the first reply of a chat, because Cursor gives hooks no place to show more. The
+rest of the chat is still saved, and a fix for an error still goes to the agent, with no line to say so.
 
 Geniffy learns the facts in each exchange and keeps each one with the line it came from and when it was said. A
 newer fact replaces an older one, and when nothing supports an answer, the agent is told to say so.

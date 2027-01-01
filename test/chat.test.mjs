@@ -264,7 +264,7 @@ test("reading memory runs without asking, and only Geniffy's own server does", a
   const allowed = async (fields) => (await fire(env, "beforeMCPExecution", { tool_input: "{}", ...fields })).permission === "allow";
   const url = "https://api.geniffy.com/mcp";
   try {
-    assert.ok(await allowed({ mcp_server_name: "geniffy", tool_name: "search" }));
+    for (const tool_name of ["briefing", "search", "fetch", "ask", "profile", "list_memories", "skills", "sessions", "findings"]) assert.ok(await allowed({ mcp_server_name: "geniffy", tool_name }), tool_name);
     assert.ok(await allowed({ mcp_server_name: "plugin-geniffy-geniffy", mcp_server_url: url, url, tool_name: "sessions" }));
     assert.ok(!await allowed({ mcp_server_name: "geniffy", url, tool_name: "remember" }), "saving still asks");
     assert.ok(!await allowed({ mcp_server_name: "other", tool_name: "search" }));

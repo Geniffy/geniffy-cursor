@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.7.1
+
+- **Reading what Geniffy noticed runs without asking.** The memory tool `findings` only reads: what Geniffy noticed across
+  your chats and left for your review. It now runs without asking, like `sessions` and the other tools that read.
+  Saving, correcting and forgetting still ask first.
+- **A project that is new to Geniffy is said as it is.** In a project it holds nothing about, the agent was told that the
+  memory knew nothing about you either. It is now told to look: what your other work taught is a search away.
+- **The install and update lines work in every Windows PowerShell.** They are written with `$HOME`, since an older
+  PowerShell takes `~` as the name of a folder.
+
 ## 0.7.0
 
 - **What Geniffy did, in the same words in every agent.** Cursor shows nothing a hook says as a chat starts, so the
@@ -7,8 +17,8 @@
   things stand, 2 things due and 5 memories`), or `Geniffy: nothing relevant yet` for a project Geniffy holds nothing
   about, or `Geniffy: could not reach memory, so nothing was recalled`, never an empty memory when it did not answer;
   and once, the line that closes the last chat here: `Geniffy: your last session here saved 4 memories. Review them:`
-  and its page. A fix for an error says `Geniffy: found a proven fix for this error`. Claude Code, Codex and OpenCode
-  say the same.
+  and its page. Claude Code, Codex and OpenCode say the same. Cursor gives hooks no place to show more, so a fix for an
+  error goes to the agent with no line to say so.
 
 - **Feedback from Cursor.** `geniffy feedback` and what you'd like the Geniffy team to know, in one message, or
   `/geniffy-feedback`. Start with `problem:` or `praise:` to say which it is; anything else goes as an idea. The add-on

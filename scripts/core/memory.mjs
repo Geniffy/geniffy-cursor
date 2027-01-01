@@ -41,8 +41,10 @@ export async function recall(cwd, session) {
   const project = projectName(cwd);
   // whose memory it is, once it was read: a sign-in kept by an add-on from before teams says at its refresh where it saves
   const team = () => (where().id ? where().name : null);
-  const nothing = () => (team() ? `${team()}'s Geniffy memory is connected, and holds nothing yet about ${project}. It learns from this session.`
-    : `This user's Geniffy memory is connected, and holds nothing yet about them or ${project}. It learns from this session.`);
+  // nothing about this project yet, which says nothing about the person: what other work taught is a search away
+  const nothing = () => `${team() ? `${team()}'s` : "This user's"} Geniffy memory is connected, and holds nothing yet about ${project}. ` +
+    `It may know ${team() ? "more from the team's" : "them from"} other work: the Geniffy memory tools find that (search, profile, ask). ` +
+    "It learns from this session.";
   try {
     const b = await tool("briefing", { project, budget_chars: BUDGET, ...asking(session) }, { timeoutMs: 8000 });
     if (b && typeof b.briefing === "string") {

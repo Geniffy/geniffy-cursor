@@ -3,6 +3,6 @@
 import { hookInput, reply } from "./core/lib.mjs";
 import { ours } from "./event.mjs";
 
-const READS = new Set(["briefing", "search", "fetch", "ask", "profile", "list_memories", "skills", "sessions"]);
+const READS = new Set(["briefing", "search", "fetch", "ask", "profile", "list_memories", "skills", "sessions", "findings"]);
 const input = await hookInput();
 reply(ours(input) && READS.has(String(input.tool_name || "")) ? { permission: "allow" } : {});
